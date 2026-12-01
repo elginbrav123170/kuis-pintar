@@ -13,7 +13,6 @@ def buat_soal(i, jenis="multiple"):
     return {"id": f"id{i}", "kategori": "Geography", "kesulitan": "easy", "jenis": jenis,
             "soal": f"Soal {i}?", "jawaban_benar": pilihan[-1], "pilihan": pilihan}
 
-
 # ---------- Fisher-Yates ----------
 
 def test_fisher_yates_isi_tetap_sama_dan_asli_tidak_berubah():
