@@ -13,7 +13,10 @@ with st.sidebar:
     st.header("Sesi Berjalan")
     pengaturan = st.session_state.get("pengaturan")
     st.write(f"Pemain: {pengaturan['nama']}" if pengaturan else "Belum ada sesi.")
-    st.write(f"Soal: {len(st.session_state.get('soal', []))}")
+    skor, selesai, total = ui_kuis.ringkasan_skor()
+    kiri, kanan = st.columns(2)
+    kiri.metric("Skor", skor)
+    kanan.metric("Soal", f"{selesai}/{total}")
     st.header("Riwayat Sesi")
     st.caption("Segera hadir (Raffiel: stack undo/redo).")
     st.header("Statistik Cache")
@@ -28,7 +31,7 @@ tab_mulai, tab_kerjakan, tab_hasil, tab_tutor, tab_ekspor = st.tabs(
 with tab_mulai:
     ui_kuis.tampilkan_mulai_kuis()
 with tab_kerjakan:
-    st.info("Tab Kerjakan Soal sedang dikerjakan.")
+    ui_kuis.tampilkan_kerjakan_soal()
 with tab_hasil:
     st.info("Tab Hasil & Visualisasi sedang dikerjakan.")
 with tab_tutor:
