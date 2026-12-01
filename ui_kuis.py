@@ -1,8 +1,9 @@
-"""Bagian Brilly: tab Mulai Kuis (fitur 1 dan 2). Tab Kerjakan Soal menyusul."""
+"""Bagian Brilly: tab Mulai Kuis (fitur 1, 2, 4) dan tab Kerjakan Soal (fitur 3)."""
 
 import pandas as pd
 import streamlit as st
 
+import antrean
 import data
 
 
@@ -15,6 +16,78 @@ def _kategori():
 def _jumlah_tersedia(kategori_id):
     return data.hitung_soal(kategori_id)
 
+
+# ---------- state sesi ----------
+
+def _id_terlihat():
+    """Set ID soal yang sudah pernah muncul (bertahan antarsesi selama aplikasi terbuka)."""
+    if "id_terlihat" not in st.session_state:
+        st.session_state.id_terlihat = set()
+    return st.session_state.id_terlihat
+
+
+def _mulai_sesi(soal):
+    st.session_state.soal = soal
+    st.session_state.antrean = antrean.AntreanSoal(soal)
+    st.session_state.jawaban = []          # list of dict, satu per soal yang sudah final
+    st.session_state.item_aktif = None     # {"soal", "dilewati"} yang sedang tampil
+    st.session_state.urutan_pilihan = []
+    st.session_state.umpan_balik = None    # catatan jawaban terakhir (untuk kotak benar/salah)
+    _ambil_soal_berikutnya()
+
+
+def _ambil_soal_berikutnya():
+    st.session_state.umpan_balik = None
+    q = st.session_state.antrean
+    if q.kosong():
+        st.session_state.item_aktif = None
+        return
+    item = q.dequeue()
+    st.session_state.item_aktif = item
+    st.session_state.urutan_pilihan = antrean.susun_pilihan(item["soal"])
+
+
+def _catat(soal, jawaban_pengguna, status):
+    catatan = {
+        "id": soal["id"],
+        "kategori": soal["kategori"],
+        "kesulitan": soal["kesulitan"],
+        "jenis": soal["jenis"],
+        "soal": soal["soal"],
+        "pilihan": soal["pilihan"],
+        "jawaban_benar": soal["jawaban_benar"],
+        "jawaban_pengguna": jawaban_pengguna,
+        "status": status,
+    }
+    st.session_state.jawaban.append(catatan)
+    return catatan
+
+
+def _jawab(kunci_radio):
+    pilihan = st.session_state.get(kunci_radio)
+    if pilihan is None:
+        st.session_state.peringatan = "Pilih salah satu jawaban dulu."
+        return
+    soal = st.session_state.item_aktif["soal"]
+    status = "benar" if pilihan == soal["jawaban_benar"] else "salah"
+    st.session_state.umpan_balik = _catat(soal, pilihan, status)
+
+
+def _lewati():
+    item = st.session_state.item_aktif
+    if not st.session_state.antrean.lewati(item):
+        _catat(item["soal"], None, "dilewati")
+    _ambil_soal_berikutnya()
+
+
+def ringkasan_skor():
+    """(skor, jumlah_selesai, total_soal) untuk sidebar dan tab."""
+    jawaban = st.session_state.get("jawaban", [])
+    skor = sum(1 for j in jawaban if j["status"] == "benar")
+    return skor, len(jawaban), len(st.session_state.get("soal", []))
+
+
+# ---------- tab Mulai Kuis ----------
 
 def tampilkan_mulai_kuis():
     st.subheader("Pengaturan Kuis")
@@ -36,7 +109,7 @@ def tampilkan_mulai_kuis():
     with kanan:
         jenis = st.selectbox("Jenis soal", list(data.JENIS))
         jumlah = st.slider("Jumlah soal", 5, data.MAKS_SOAL, 10)
-        bahasa = st.radio("Bahasa soal", ["Inggris (asli)", "Indonesia (diterjemahkan AI)"], horizontal=True)
+        st.caption("Soal berbahasa Inggris sesuai sumber (Open Trivia DB).")
 
     kategori_id = nama_ke_id[kategori]
     if kategori_id:
@@ -66,18 +139,105 @@ def tampilkan_mulai_kuis():
             except data.OpenTDBError as e:
                 st.error(str(e))
                 return
+
+        # Fitur 4: buang soal yang sudah pernah muncul (cek set) sebelum masuk antrean
+        soal_baru, dibuang = antrean.saring_soal_baru(soal, _id_terlihat())
+        if not soal_baru:
+            st.error("Semua soal yang diambil sudah pernah muncul. Ganti kategori atau kesulitan, lalu coba lagi.")
+            return
+
         st.session_state.pengaturan = {
             "nama": nama.strip(),
             "kategori": kategori,
             "kesulitan": kesulitan,
             "jenis": jenis,
             "jumlah": jumlah,
-            "bahasa": bahasa,
         }
-        st.session_state.soal = soal
-        st.success(f"{len(soal)} soal siap. Buka tab Kerjakan Soal untuk mulai.")
+        _mulai_sesi(soal_baru)
+        if dibuang:
+            st.info(f"{dibuang} soal dibuang karena sudah pernah muncul.")
+        st.success(f"{len(soal_baru)} soal masuk antrean. Buka tab Kerjakan Soal untuk mulai.")
 
     if st.session_state.get("soal"):
-        st.markdown("**Soal yang sudah diambil**")
+        st.markdown("**Soal di sesi ini**")
         tabel = pd.DataFrame(st.session_state.soal)[["kategori", "kesulitan", "jenis", "soal"]]
         st.dataframe(tabel, width="stretch", hide_index=True)
+        st.caption(f"Soal yang sudah pernah muncul (set): {len(_id_terlihat())} ID")
+
+
+# ---------- tab Kerjakan Soal ----------
+
+def tampilkan_kerjakan_soal():
+    if "antrean" not in st.session_state:
+        st.info("Belum ada kuis. Atur dan mulai kuis di tab Mulai Kuis.")
+        return
+
+    skor, selesai, total = ringkasan_skor()
+    item = st.session_state.item_aktif
+    umpan_balik = st.session_state.umpan_balik
+
+    if item is None:
+        _tampilkan_selesai(skor, total)
+        return
+
+    sisa = len(st.session_state.antrean)
+    nomor = selesai + (0 if umpan_balik else 1)
+    st.markdown(f"**Soal {nomor} dari {total}** · sisa antrean: {sisa}")
+    st.progress(selesai / total)
+
+    soal = item["soal"]
+    label_kesulitan = {"easy": "Mudah", "medium": "Sedang", "hard": "Sulit"}
+    st.caption(f"📂 {soal['kategori']}  ·  🎯 {label_kesulitan.get(soal['kesulitan'], soal['kesulitan'])}"
+               + ("  ·  ⟳ pernah dilewati" if item["dilewati"] else ""))
+    with st.container(border=True):
+        st.markdown(f"#### {soal['soal']}")
+
+    huruf = "ABCD"
+    pilihan = st.session_state.urutan_pilihan
+    kunci_radio = f"pilih_{soal['id']}_{item['dilewati']}"
+    st.radio(
+        "Pilih jawaban",
+        pilihan,
+        index=None,
+        key=kunci_radio,
+        format_func=lambda p: f"{huruf[pilihan.index(p)]}. {p}",
+        disabled=umpan_balik is not None,
+        label_visibility="collapsed",
+    )
+
+    if umpan_balik is None:
+        a, b, c = st.columns([1, 1, 4])
+        a.button("Jawab", type="primary", on_click=_jawab, args=(kunci_radio,), width="stretch")
+        b.button("Lewati ⟳", on_click=_lewati, width="stretch")
+        c.caption("Soal yang dilewati masuk lagi ke belakang antrean. "
+                  "Jika dilewati lagi, dicatat sebagai dilewati.")
+        if st.session_state.pop("peringatan", None):
+            st.warning("Pilih salah satu jawaban dulu.")
+        return
+
+    with st.container(border=True):
+        if umpan_balik["status"] == "benar":
+            st.success("✓ Jawaban kamu benar")
+        else:
+            st.error("✗ Jawaban kamu salah")
+            st.write(f"Jawaban benar: **{umpan_balik['jawaban_benar']}**")
+        kiri, kanan = st.columns([3, 1])
+        if umpan_balik["status"] == "salah":
+            kiri.button("Minta penjelasan AI", disabled=True, help="Tutor AI (Gemini) menyusul di Milestone 4.")
+        label = "Soal berikutnya →" if not st.session_state.antrean.kosong() else "Lihat hasil →"
+        kanan.button(label, type="primary", on_click=_ambil_soal_berikutnya, width="stretch")
+
+
+def _tampilkan_selesai(skor, total):
+    jawaban = st.session_state.jawaban
+    salah = sum(1 for j in jawaban if j["status"] == "salah")
+    dilewati = sum(1 for j in jawaban if j["status"] == "dilewati")
+    st.success(f"Kuis selesai! Skor kamu {skor} dari {total}.")
+    a, b, c = st.columns(3)
+    a.metric("Benar", skor)
+    b.metric("Salah", salah)
+    c.metric("Dilewati", dilewati)
+    tabel = pd.DataFrame(jawaban)[["kategori", "soal", "jawaban_pengguna", "jawaban_benar", "status"]]
+    st.dataframe(tabel, width="stretch", hide_index=True)
+    st.caption("Statistik, grafik, dan riwayat sesi menyusul di fitur berikutnya. "
+               "Mulai kuis baru di tab Mulai Kuis.")

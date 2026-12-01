@@ -13,14 +13,15 @@ Fakultas Teknologi Informasi, Universitas Kristen Duta Wacana.
 ## Tentang aplikasi
 
 Latihan pengetahuan umum sering tidak terarah: soal tidak dijelaskan, bidang yang lemah
-tidak ketahuan, dan bank soal gratis berbahasa Inggris. Kuis Pintar membantu pengguna:
+tidak ketahuan. Kuis Pintar membantu pengguna:
 
 - memilih kategori, tingkat kesulitan, dan jumlah soal, lalu mengerjakan soal satu per satu;
 - melihat akurasi per kategori dan progres antar-sesi dalam grafik;
-- mendapat terjemahan soal, penjelasan jawaban yang salah, dan rencana latihan dari Gemini;
+- mendapat penjelasan dari Gemini untuk soal yang dijawab salah;
 - mengunduh laporan (Excel/JSON) dan mengunggah riwayat JSON untuk melanjutkan progres.
 
-> Status: dalam pengerjaan. Fitur ditambahkan bertahap sesuai jadwal tim.
+> Status: dalam pengerjaan. Sudah jadi: fitur 1 (pengaturan kuis), 2 (pengambilan soal dari API),
+> 3 (mengerjakan kuis dari antrean) dan 4 (anti soal berulang dengan set).
 
 ## Sumber data
 
