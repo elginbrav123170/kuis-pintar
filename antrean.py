@@ -4,11 +4,10 @@
 - Set: ID soal yang sudah pernah muncul, dicek sebelum soal masuk antrean.
 - Fisher-Yates shuffle: mengacak urutan pilihan jawaban.
 """
-
 import random
 from collections import deque
 
-BATAS_LEWATI = 1  # soal boleh dilewati sekali; dilewati lagi = dicatat "dilewati"
+BATAS_LEWATI = 1  
 
 
 def acak_fisher_yates(daftar, rng=random):
@@ -41,7 +40,7 @@ def saring_soal_baru(daftar_soal, id_terlihat):
     """
     baru = []
     for soal in daftar_soal:
-        if soal["id"] in id_terlihat:   # cek keanggotaan set: O(1)
+        if soal["id"] in id_terlihat:   
             continue
         id_terlihat.add(soal["id"])
         baru.append(soal)
@@ -49,7 +48,6 @@ def saring_soal_baru(daftar_soal, id_terlihat):
 
 
 class AntreanSoal:
-    """Queue soal berbasis deque. Setiap soal disimpan bersama jumlah berapa kali dilewati."""
 
     def __init__(self, daftar_soal=()):
         self._antrean = deque({"soal": s, "dilewati": 0} for s in daftar_soal)
@@ -64,16 +62,12 @@ class AntreanSoal:
         self._antrean.append({"soal": soal, "dilewati": dilewati})
 
     def dequeue(self):
-        """Mengambil soal dari depan antrean: dict {"soal", "dilewati"}."""
+    
         if not self._antrean:
             raise IndexError("Antrean soal kosong.")
         return self._antrean.popleft()
 
     def lewati(self, item):
-        """Soal yang dilewati masuk ke belakang antrean jika belum melewati BATAS_LEWATI.
-
-        Mengembalikan True jika soal masuk antrean lagi, False jika sudah final dilewati.
-        """
         if item["dilewati"] < BATAS_LEWATI:
             self.enqueue(item["soal"], item["dilewati"] + 1)
             return True
