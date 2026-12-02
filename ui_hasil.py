@@ -49,5 +49,3 @@ def tampilkan_hasil():
         tabel = pd.DataFrame(per_kesulitan)
         tabel["kesulitan"] = tabel["kesulitan"].map(lambda k: LABEL_KESULITAN.get(k, k))
         st.dataframe(tabel.rename(columns={"kesulitan": "Kesulitan", **KOLOM}), width="stretch", hide_index=True)
-
-    st.caption("Grafik batang, donut, dan garis menyusul di fitur 8.")
