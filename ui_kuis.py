@@ -239,5 +239,5 @@ def _tampilkan_selesai(skor, total):
     c.metric("Dilewati", dilewati)
     tabel = pd.DataFrame(jawaban)[["kategori", "soal", "jawaban_pengguna", "jawaban_benar", "status"]]
     st.dataframe(tabel, width="stretch", hide_index=True)
-    st.caption("Statistik, grafik, dan riwayat sesi menyusul di fitur berikutnya. "
+    st.caption("Statistik per kategori ada di tab Hasil & Visualisasi. "
                "Mulai kuis baru di tab Mulai Kuis.")

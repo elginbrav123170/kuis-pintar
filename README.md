@@ -21,7 +21,8 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 - mengunduh laporan (Excel/JSON) dan mengunggah riwayat JSON untuk melanjutkan progres.
 
 > Status: dalam pengerjaan. Sudah jadi: fitur 1 (pengaturan kuis), 2 (pengambilan soal dari API),
-> 3 (mengerjakan kuis dari antrean) dan 4 (anti soal berulang dengan set).
+> 3 (mengerjakan kuis dari antrean), 4 (anti soal berulang dengan set), dan
+> 5 (statistik per kategori/kesulitan dengan Counter, peringkat dengan merge sort).
 
 ## Sumber data
 
