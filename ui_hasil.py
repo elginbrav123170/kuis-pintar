@@ -25,7 +25,6 @@ def tampilkan_hasil():
     c = statistik.hitung_status(jawaban)
     if len(jawaban) < total_soal:
         st.caption(f"Sesi masih berjalan: {len(jawaban)} dari {total_soal} soal sudah selesai.")
-
     kolom = st.columns(5)
     kolom[0].metric("Skor", f"{c['benar']}/{total_soal}")
     kolom[1].metric("Benar", c["benar"])
