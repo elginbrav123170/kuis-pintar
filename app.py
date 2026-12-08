@@ -1,7 +1,6 @@
 """Bagian Brilly: halaman utama Kuis Pintar."""
 
 import streamlit as st
-
 import ui_hasil
 import ui_kuis
 
