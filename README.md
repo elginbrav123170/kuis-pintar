@@ -28,8 +28,9 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 > - fitur 5 (statistik per kategori/kesulitan dengan Counter, peringkat dengan merge sort)
 > - fitur 6 (riwayat sesi dengan stack undo/redo, pencarian soal dengan linear search, urutan sesi dengan merge sort)
 > - fitur 7 (cache hash table untuk data API dengan statistik hit/miss)
+> - fitur 8 (grafik batang, donut, dan garis dengan Altair)
 >
-> Baru di tahap ini (fitur 7): Di sidebar bagian Statistik Cache: jumlah entri, hit, miss, dan rasio hit.
+> Baru di tahap ini (fitur 8): Di tab Hasil & Visualisasi. Belum punya data? Nyalakan "Tampilkan contoh dengan data contoh".
 
 ## Sumber data
 

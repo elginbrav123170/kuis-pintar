@@ -1,13 +1,15 @@
 """Bagian Elgin: tab Hasil & Visualisasi.
 
 Sudah ada: fitur 5 (ringkasan skor, statistik dan peringkat per kategori/kesulitan) dan
-fitur 6 (sesi yang ditampilkan mengikuti undo/redo stack, tabel riwayat sesi, pencarian soal).
-Grafik (fitur 8) menyusul.
+fitur 6 (sesi yang ditampilkan mengikuti undo/redo stack, tabel riwayat sesi, pencarian soal), dan
+fitur 8 (grafik batang akurasi per kategori, donut benar/salah/dilewati, garis progres antar-sesi).
 """
 
 import pandas as pd
 import streamlit as st
 
+import charts
+import data_contoh
 import search
 import sorting
 import statistik
@@ -40,15 +42,24 @@ def sesi_ditampilkan():
 
 def tampilkan_hasil():
     judul, jawaban, total_soal = sesi_ditampilkan()
+    semua_sesi = ui_kuis.riwayat_sesi().semua()
     if not jawaban:
         st.info("Belum ada soal yang dijawab. Kerjakan kuis dulu di tab Kerjakan Soal.")
-    else:
-        _tampilkan_statistik(judul, jawaban, total_soal)
+        if not st.toggle("Tampilkan contoh dengan data contoh", key="pakai_contoh"):
+            return
+        semua_sesi = data_contoh.sesi_contoh()
+        sesi = semua_sesi[-1]
+        judul, jawaban, total_soal = "Data contoh (bukan hasil kamu)", sesi["jawaban"], sesi["total"]
+        _tampilkan_statistik(judul, jawaban, total_soal, semua_sesi)
+        _tampilkan_garis(semua_sesi)
+        return
+    _tampilkan_statistik(judul, jawaban, total_soal, semua_sesi)
+    _tampilkan_garis(semua_sesi)
     st.divider()
     _tampilkan_riwayat()
 
 
-def _tampilkan_statistik(judul, jawaban, total_soal):
+def _tampilkan_statistik(judul, jawaban, total_soal, semua_sesi):
     st.markdown(f"##### {judul}")
     c = statistik.hitung_status(jawaban)
     if len(jawaban) < total_soal:
@@ -78,7 +89,24 @@ def _tampilkan_statistik(judul, jawaban, total_soal):
         tabel["kesulitan"] = tabel["kesulitan"].map(lambda k: LABEL_KESULITAN.get(k, k))
         st.dataframe(tabel.rename(columns={"kesulitan": "Kesulitan", **KOLOM}), width="stretch", hide_index=True)
 
-    st.caption("Grafik batang, donut, dan garis menyusul di fitur 8.")
+    # Fitur 8: grafik batang (akurasi per kategori) dan donut (benar/salah/dilewati)
+    kiri, kanan = st.columns([3, 2])
+    with kiri:
+        st.altair_chart(charts.grafik_batang(peringkat), width="stretch")
+    with kanan:
+        cakupan = "Sesi ini"
+        if semua_sesi:
+            cakupan = st.radio("Donut untuk", ["Sesi ini", "Seluruh riwayat"], horizontal=True, key="cakupan_donut")
+        sumber = jawaban if cakupan == "Sesi ini" else [j for s in semua_sesi for j in s["jawaban"]]
+        st.altair_chart(charts.grafik_donut(statistik.hitung_status(sumber)), width="stretch")
+
+
+def _tampilkan_garis(semua_sesi):
+    """Fitur 8: grafik garis progres skor dari sesi ke sesi (dari stack riwayat)."""
+    if len(semua_sesi) < 2:
+        st.caption("Grafik garis progres skor muncul setelah minimal 2 sesi selesai.")
+        return
+    st.altair_chart(charts.grafik_garis(semua_sesi), width="stretch")
 
 
 def _tampilkan_riwayat():
