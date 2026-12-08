@@ -29,10 +29,6 @@ with st.sidebar:
                 help="Lihat sesi sebelumnya (pop)", width="stretch")
     kanan.button("Redo ↷", on_click=riwayat.redo, disabled=not riwayat.bisa_redo(),
                  help="Kembalikan sesi yang di-undo", width="stretch")
-    st.header("Statistik Cache")
-    st.caption("Segera hadir (Raffiel: hash table).")
-    st.divider()
-    st.caption("Sumber soal: [Open Trivia DB](https://opentdb.com) (CC BY-SA 4.0)")
 
 tab_mulai, tab_kerjakan, tab_hasil, tab_tutor, tab_ekspor = st.tabs(
     ["Mulai Kuis", "Kerjakan Soal", "Hasil & Visualisasi", "Tutor AI", "Ekspor"]
@@ -48,3 +44,13 @@ with tab_tutor:
     st.info("Tab Tutor AI sedang dikerjakan.")
 with tab_ekspor:
     st.info("Tab Ekspor sedang dikerjakan.")
+
+# Statistik cache ditulis setelah semua tab dijalankan agar angkanya sudah mencakup rerun ini.
+with st.sidebar:
+    st.header("Statistik Cache")
+    for judul, c in ui_kuis.daftar_cache():
+        stat = c.statistik()
+        st.caption(f"**{judul}**: {stat['isi']} entri · hit {stat['hit']} · miss {stat['miss']} "
+                   f"· rasio hit {stat['rasio_hit']}%")
+    st.divider()
+    st.caption("Sumber soal: [Open Trivia DB](https://opentdb.com) (CC BY-SA 4.0)")

@@ -1,24 +1,32 @@
 """Bagian Brilly: tab Mulai Kuis (fitur 1, 2, 4) dan tab Kerjakan Soal (fitur 3).
 
 Fitur 6: sesi yang selesai di-push ke stack riwayat (history.RiwayatSesi).
+Fitur 7: daftar kategori dan jumlah soal diambil lewat cache hash table (cache.CacheHash).
 """
 
 import pandas as pd
 import streamlit as st
 
 import antrean
+import cache
 import data
 import history
 
 
-@st.cache_data(ttl=24 * 3600, show_spinner="Mengambil daftar kategori...")
+def cache_api():
+    """Fitur 7: cache hash table untuk data Open Trivia DB (berlaku 1 jam)."""
+    if "cache_api" not in st.session_state:
+        st.session_state.cache_api = cache.CacheHash(ttl_detik=3600)
+    return st.session_state.cache_api
+
+
 def _kategori():
-    return data.ambil_kategori()
+    with st.spinner("Mengambil daftar kategori..."):
+        return cache_api().ambil_atau_hitung(("kategori",), data.ambil_kategori)
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def _jumlah_tersedia(kategori_id):
-    return data.hitung_soal(kategori_id)
+    return cache_api().ambil_atau_hitung(("jumlah", kategori_id), lambda: data.hitung_soal(kategori_id))
 
 
 # ---------- state sesi ----------
@@ -269,3 +277,8 @@ def _tampilkan_selesai(skor, total):
     st.dataframe(tabel, width="stretch", hide_index=True)
     st.caption("Sesi ini sudah disimpan ke riwayat (stack). Statistik dan pencarian soal ada di "
                "tab Hasil & Visualisasi. Mulai kuis baru di tab Mulai Kuis.")
+
+
+def daftar_cache():
+    """(judul, cache) untuk sidebar Statistik Cache."""
+    return [("Data API", cache_api())]

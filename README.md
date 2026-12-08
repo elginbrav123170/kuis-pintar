@@ -27,8 +27,9 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 > - fitur 4 (anti soal berulang dengan set)
 > - fitur 5 (statistik per kategori/kesulitan dengan Counter, peringkat dengan merge sort)
 > - fitur 6 (riwayat sesi dengan stack undo/redo, pencarian soal dengan linear search, urutan sesi dengan merge sort)
+> - fitur 7 (cache hash table untuk data API dengan statistik hit/miss)
 >
-> Baru di tahap ini (fitur 6): Di tab Hasil & Visualisasi: tabel riwayat sesi dan kolom pencarian soal. Di sidebar: tombol Undo/Redo.
+> Baru di tahap ini (fitur 7): Di sidebar bagian Statistik Cache: jumlah entri, hit, miss, dan rasio hit.
 
 ## Sumber data
 
