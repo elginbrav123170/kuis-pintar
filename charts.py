@@ -19,15 +19,18 @@ def grafik_batang(peringkat):
     df = pd.DataFrame(peringkat, columns=["kategori", "akurasi", "benar", "total"])
     urutan = list(df["kategori"])
     dasar = alt.Chart(df).encode(
-        y=alt.Y("kategori:N", sort=urutan, title=None),
+        y=alt.Y("kategori:N", sort=urutan, title=None, axis=alt.Axis(labelLimit=220)),
         x=alt.X("akurasi:Q", title="Akurasi (%)", scale=alt.Scale(domain=[0, 100])),
     )
     batang = dasar.mark_bar(color="#3b6fd8", cornerRadiusEnd=3).encode(
         tooltip=[alt.Tooltip("kategori:N", title="Kategori"), alt.Tooltip("akurasi:Q", title="Akurasi %"),
                  alt.Tooltip("benar:Q", title="Benar"), alt.Tooltip("total:Q", title="Total")],
     )
-    label = dasar.mark_text(align="left", dx=4).encode(text=alt.Text("akurasi:Q", format=".1f"))
-    return (batang + label).properties(title="Akurasi per kategori", height=max(120, 32 * len(df)))
+    # Warna abu-abu agar angka terbaca di tema terang maupun gelap
+    label = dasar.mark_text(align="left", dx=4, color="#8a94a0").encode(text=alt.Text("akurasi:Q", format=".1f"))
+    # Tinggi pakai Step (tinggi per kategori), bukan angka tetap: dengan angka tetap, judul grafik
+    # ikut memakan tinggi itu di Streamlit sehingga batang kategori bisa gepeng menjadi satu garis.
+    return (batang + label).properties(title="Akurasi per kategori", height=alt.Step(36))
 
 
 def grafik_donut(counter):
@@ -47,7 +50,7 @@ def grafik_garis(daftar_sesi):
                         "waktu": s["waktu"].replace("T", " ")} for s in daftar_sesi],
                       columns=["sesi", "persen", "skor", "waktu"]).sort_values("sesi")
     return alt.Chart(df).mark_line(point=True, color="#3b6fd8").encode(
-        x=alt.X("sesi:O", title="Sesi ke-"),
+        x=alt.X("sesi:O", title="Sesi ke-", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("persen:Q", title="Skor (%)", scale=alt.Scale(domain=[0, 100])),
         tooltip=[alt.Tooltip("sesi:O", title="Sesi"), alt.Tooltip("skor:N", title="Skor"),
                  alt.Tooltip("persen:Q", title="Persen"), alt.Tooltip("waktu:N", title="Waktu")],

@@ -46,3 +46,11 @@ def test_grafik_tetap_jadi_walau_data_kosong():
     charts.grafik_batang([]).to_dict()
     charts.grafik_garis([]).to_dict()
     charts.grafik_donut(statistik.hitung_status([])).to_dict()
+
+
+def test_tinggi_batang_per_kategori_dan_label_sesi_tegak():
+    # Tinggi tetap membuat batang gepeng di Streamlit (judul ikut memakan tinggi), jadi pakai Step.
+    peringkat = sorting.peringkat_kategori(statistik.statistik_per(data_contoh.JAWABAN_1, "kategori"))
+    assert charts.grafik_batang(peringkat).to_dict()["height"] == {"step": 36}
+    garis = charts.grafik_garis(data_contoh.sesi_contoh()).to_dict()
+    assert garis["encoding"]["x"]["axis"]["labelAngle"] == 0
