@@ -1,30 +1,59 @@
 """Bagian Elgin: tab Hasil & Visualisasi.
 
-Sudah ada: fitur 5 (ringkasan skor, statistik dan peringkat per kategori/kesulitan).
-Grafik (fitur 8) dan riwayat soal (fitur 6) menyusul.
+Sudah ada: fitur 5 (ringkasan skor, statistik dan peringkat per kategori/kesulitan) dan
+fitur 6 (sesi yang ditampilkan mengikuti undo/redo stack, tabel riwayat sesi, pencarian soal).
+Grafik (fitur 8) menyusul.
 """
 
 import pandas as pd
 import streamlit as st
 
+import search
 import sorting
 import statistik
+import ui_kuis
 
 LABEL_KESULITAN = {"easy": "Mudah", "medium": "Sedang", "hard": "Sulit"}
 URUTAN_KESULITAN = {"easy": 0, "medium": 1, "hard": 2}
 KOLOM = {"benar": "Benar", "salah": "Salah", "dilewati": "Dilewati", "total": "Total", "akurasi": "Akurasi %"}
+URUTAN_SOAL = {
+    "Urutan dikerjakan": None,
+    "Kategori (A-Z)": lambda j: j["kategori"],
+    "Status (salah dulu)": lambda j: {"salah": 0, "dilewati": 1, "benar": 2}[j["status"]],
+    "Kesulitan (sulit dulu)": lambda j: -URUTAN_KESULITAN.get(j["kesulitan"], -1),
+}
+
+
+def sesi_ditampilkan():
+    """(judul, jawaban, total_soal) untuk sesi yang sedang dilihat.
+
+    Kuis yang masih berjalan selalu ditampilkan. Jika tidak ada, yang tampil adalah puncak
+    stack riwayat, sehingga tombol undo/redo di sidebar mengganti sesi di tab ini.
+    """
+    if ui_kuis.sesi_berjalan():
+        return "Sesi berjalan", st.session_state.get("jawaban", []), len(st.session_state.get("soal", []))
+    sesi = ui_kuis.riwayat_sesi().puncak()
+    if sesi is None:
+        return None, [], 0
+    return f"Sesi #{sesi['nomor']} · {sesi['nama']} · {sesi['waktu'].replace('T', ' ')}", sesi["jawaban"], sesi["total"]
 
 
 def tampilkan_hasil():
-    jawaban = st.session_state.get("jawaban", [])
+    judul, jawaban, total_soal = sesi_ditampilkan()
     if not jawaban:
         st.info("Belum ada soal yang dijawab. Kerjakan kuis dulu di tab Kerjakan Soal.")
-        return
+    else:
+        _tampilkan_statistik(judul, jawaban, total_soal)
+    st.divider()
+    _tampilkan_riwayat()
 
-    total_soal = len(st.session_state.get("soal", []))
+
+def _tampilkan_statistik(judul, jawaban, total_soal):
+    st.markdown(f"##### {judul}")
     c = statistik.hitung_status(jawaban)
     if len(jawaban) < total_soal:
         st.caption(f"Sesi masih berjalan: {len(jawaban)} dari {total_soal} soal sudah selesai.")
+
     kolom = st.columns(5)
     kolom[0].metric("Skor", f"{c['benar']}/{total_soal}")
     kolom[1].metric("Benar", c["benar"])
@@ -48,3 +77,38 @@ def tampilkan_hasil():
         tabel = pd.DataFrame(per_kesulitan)
         tabel["kesulitan"] = tabel["kesulitan"].map(lambda k: LABEL_KESULITAN.get(k, k))
         st.dataframe(tabel.rename(columns={"kesulitan": "Kesulitan", **KOLOM}), width="stretch", hide_index=True)
+
+    st.caption("Grafik batang, donut, dan garis menyusul di fitur 8.")
+
+
+def _tampilkan_riwayat():
+    """Fitur 6: tabel riwayat sesi (merge sort) dan pencarian soal (linear search)."""
+    semua = ui_kuis.riwayat_sesi().semua()
+    st.markdown("#### Riwayat sesi")
+    if not semua:
+        st.caption("Belum ada sesi yang selesai. Sesi masuk riwayat (stack) setelah semua soal dikerjakan.")
+        return
+
+    cara = st.radio("Urutkan sesi", list(sorting.URUTAN_SESI), horizontal=True, key="urut_sesi")
+    baris = [{"Sesi": f"#{s['nomor']}", "Pemain": s["nama"], "Waktu": s["waktu"].replace("T", " "),
+              "Kategori": s["pengaturan"].get("kategori", "-"), "Skor": f"{s['skor']}/{s['total']}",
+              "Persen": s["persen"]} for s in sorting.urutkan_sesi(semua, cara)]
+    st.dataframe(pd.DataFrame(baris), width="stretch", hide_index=True)
+
+    st.markdown("#### Cari soal di riwayat")
+    kiri, kanan = st.columns([3, 2])
+    kata_kunci = kiri.text_input("Kata kunci (teks soal atau kategori)", key="kata_kunci",
+                                 placeholder="misalnya: planet, History")
+    urutan = kanan.selectbox("Urutkan soal", list(URUTAN_SOAL), key="urut_soal")
+    hasil = search.cari_di_riwayat(semua, kata_kunci)
+    if URUTAN_SOAL[urutan]:
+        hasil = sorting.merge_sort(hasil, kunci=URUTAN_SOAL[urutan])
+    st.caption(f"{len(hasil)} soal ditemukan dari {sum(len(s['jawaban']) for s in semua)} soal di riwayat.")
+    if hasil:
+        tabel = pd.DataFrame(hasil)[["sesi", "kategori", "kesulitan", "soal", "jawaban_pengguna",
+                                     "jawaban_benar", "status"]]
+        tabel["kesulitan"] = tabel["kesulitan"].map(lambda k: LABEL_KESULITAN.get(k, k))
+        st.dataframe(tabel.rename(columns={"sesi": "Sesi", "kategori": "Kategori", "kesulitan": "Kesulitan",
+                                           "soal": "Soal", "jawaban_pengguna": "Jawaban kamu",
+                                           "jawaban_benar": "Jawaban benar", "status": "Status"}),
+                     width="stretch", hide_index=True)
