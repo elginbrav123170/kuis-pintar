@@ -79,6 +79,8 @@ streamlit run app.py
 API key Gemini: salin `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml`,
 lalu isi key-nya. File `secrets.toml` tidak ikut di-commit.
 
+Cache disimpan sebagai file JSON di folder `cache/` (`cache/api.json` untuk data Open Trivia DB, berlaku 1 jam) dan dimuat lagi saat aplikasi dijalankan ulang. Folder ini dibuat otomatis dan sudah masuk `.gitignore`, jadi tidak ikut di-commit atau di-push.
+
 Menjalankan tes:
 
 ```

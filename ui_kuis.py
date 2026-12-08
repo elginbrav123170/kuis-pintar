@@ -14,9 +14,9 @@ import history
 
 
 def cache_api():
-    """Fitur 7: cache hash table untuk data Open Trivia DB (berlaku 1 jam)."""
+    """Fitur 7: cache hash table untuk data Open Trivia DB (berlaku 1 jam), disimpan di cache/api.json."""
     if "cache_api" not in st.session_state:
-        st.session_state.cache_api = cache.CacheHash(ttl_detik=3600)
+        st.session_state.cache_api = cache.CacheHash(ttl_detik=3600, berkas=cache.path_cache("api"))
     return st.session_state.cache_api
 
 

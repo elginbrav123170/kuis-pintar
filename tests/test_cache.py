@@ -1,5 +1,8 @@
 """Tes cache.py: hash table dengan statistik hit/miss dan TTL (fitur 7)."""
 
+import json
+import os
+
 import pytest
 
 import cache
@@ -77,3 +80,66 @@ def test_hapus_dan_kosongkan():
     c.get("b")
     c.kosongkan()
     assert c.statistik() == {"isi": 0, "hit": 0, "miss": 0, "rasio_hit": 0.0}
+
+
+# ---------- simpan ke file .json di folder cache/ ----------
+
+def test_disimpan_ke_file_json_dan_dimuat_lagi(tmp_path):
+    berkas = tmp_path / "cache" / "api.json"
+    c = cache.CacheHash(berkas=str(berkas))
+    c.put(("kategori",), [{"id": 9, "nama": "General Knowledge"}])
+    c.put(("jumlah", 9), {"Semua": 100})
+    c.put("teks", "Penjelasan **Markdown** dengan é")
+    assert berkas.exists()
+    isi = json.loads(berkas.read_text(encoding="utf-8"))
+    assert {"kunci": ["jumlah", 9], "nilai": {"Semua": 100}, "waktu": isi[1]["waktu"]} in isi
+
+    baru = cache.CacheHash(berkas=str(berkas))     # seperti aplikasi dijalankan ulang
+    assert len(baru) == 3
+    assert baru.get(("kategori",)) == [{"id": 9, "nama": "General Knowledge"}]
+    assert baru.get(("jumlah", 9)) == {"Semua": 100}
+    assert baru.get("teks") == "Penjelasan **Markdown** dengan é"
+    assert (baru.hit, baru.miss) == (3, 0)
+
+
+def test_entri_kedaluwarsa_dibuang_saat_dimuat(tmp_path):
+    berkas = str(tmp_path / "api.json")
+    jam = JamPalsu()
+    c = cache.CacheHash(ttl_detik=3600, berkas=berkas, jam=jam)
+    c.put("lama", 1)
+    jam.t = 3000
+    c.put("baru", 2)
+    jam.t = 3700
+    baru = cache.CacheHash(ttl_detik=3600, berkas=berkas, jam=jam)
+    assert "lama" not in baru and baru.get("baru") == 2
+
+
+def test_hapus_dan_kosongkan_ikut_tersimpan(tmp_path):
+    berkas = str(tmp_path / "ai.json")
+    c = cache.CacheHash(berkas=berkas)
+    c.put("a", 1)
+    c.put("b", 2)
+    c.hapus("a")
+    assert len(cache.CacheHash(berkas=berkas)) == 1
+    c.kosongkan()
+    assert len(cache.CacheHash(berkas=berkas)) == 0
+
+
+def test_file_rusak_diabaikan(tmp_path):
+    berkas = tmp_path / "api.json"
+    berkas.write_text("{ ini bukan json", encoding="utf-8")
+    c = cache.CacheHash(berkas=str(berkas))
+    assert len(c) == 0
+    c.put("a", 1)
+    assert json.loads(berkas.read_text(encoding="utf-8"))[0]["kunci"] == "a"
+
+
+def test_tanpa_berkas_tidak_menulis_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    cache.CacheHash().put("a", 1)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_path_cache_di_folder_cache():
+    p = cache.path_cache("api")
+    assert p.endswith(os.path.join("cache", "api.json"))
