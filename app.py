@@ -1,6 +1,7 @@
 """Bagian Brilly: halaman utama Kuis Pintar."""
 
 import streamlit as st
+
 import ui_hasil
 import ui_kuis
 
@@ -18,7 +19,16 @@ with st.sidebar:
     kiri.metric("Skor", skor)
     kanan.metric("Soal", f"{selesai}/{total}")
     st.header("Riwayat Sesi")
-    st.caption("Segera hadir (Raffiel: stack undo/redo).")
+    riwayat = ui_kuis.riwayat_sesi()
+    puncak = riwayat.puncak()
+    if puncak:
+        st.write(f"Dilihat: sesi #{puncak['nomor']} ({puncak['skor']}/{puncak['total']})")
+    st.caption(f"{len(riwayat)} sesi tersimpan di stack.")
+    kiri, kanan = st.columns(2)
+    kiri.button("↶ Undo", on_click=riwayat.undo, disabled=not riwayat.bisa_undo(),
+                help="Lihat sesi sebelumnya (pop)", width="stretch")
+    kanan.button("Redo ↷", on_click=riwayat.redo, disabled=not riwayat.bisa_redo(),
+                 help="Kembalikan sesi yang di-undo", width="stretch")
     st.header("Statistik Cache")
     st.caption("Segera hadir (Raffiel: hash table).")
     st.divider()

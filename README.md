@@ -20,9 +20,15 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 - mendapat penjelasan dari Gemini untuk soal yang dijawab salah;
 - mengunduh laporan (Excel/JSON) dan mengunggah riwayat JSON untuk melanjutkan progres.
 
-> Status: dalam pengerjaan. Sudah jadi: fitur 1 (pengaturan kuis), 2 (pengambilan soal dari API),
-> 3 (mengerjakan kuis dari antrean), 4 (anti soal berulang dengan set), dan
-> 5 (statistik per kategori/kesulitan dengan Counter, peringkat dengan merge sort).
+> Status: dalam pengerjaan. Sudah jadi:
+> - fitur 1 (pengaturan kuis)
+> - fitur 2 (pengambilan soal dari API)
+> - fitur 3 (mengerjakan kuis dari antrean)
+> - fitur 4 (anti soal berulang dengan set)
+> - fitur 5 (statistik per kategori/kesulitan dengan Counter, peringkat dengan merge sort)
+> - fitur 6 (riwayat sesi dengan stack undo/redo, pencarian soal dengan linear search, urutan sesi dengan merge sort)
+>
+> Baru di tahap ini (fitur 6): Di tab Hasil & Visualisasi: tabel riwayat sesi dan kolom pencarian soal. Di sidebar: tombol Undo/Redo.
 
 ## Sumber data
 

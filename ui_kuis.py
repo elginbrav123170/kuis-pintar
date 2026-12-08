@@ -1,10 +1,14 @@
-"""Bagian Brilly: tab Mulai Kuis (fitur 1, 2, 4) dan tab Kerjakan Soal (fitur 3)."""
+"""Bagian Brilly: tab Mulai Kuis (fitur 1, 2, 4) dan tab Kerjakan Soal (fitur 3).
+
+Fitur 6: sesi yang selesai di-push ke stack riwayat (history.RiwayatSesi).
+"""
 
 import pandas as pd
 import streamlit as st
 
 import antrean
 import data
+import history
 
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Mengambil daftar kategori...")
@@ -26,6 +30,28 @@ def _id_terlihat():
     return st.session_state.id_terlihat
 
 
+def riwayat_sesi():
+    """Stack riwayat sesi (fitur 6), satu per pengguna selama aplikasi terbuka."""
+    if "riwayat" not in st.session_state:
+        st.session_state.riwayat = history.RiwayatSesi()
+    return st.session_state.riwayat
+
+
+def sesi_berjalan():
+    """True jika ada kuis yang belum selesai (belum masuk stack riwayat)."""
+    return "antrean" in st.session_state and not st.session_state.get("sesi_disimpan", False)
+
+
+def _simpan_sesi():
+    """Fitur 6: push sesi yang baru selesai ke stack riwayat (sekali saja per sesi)."""
+    if st.session_state.get("sesi_disimpan"):
+        return
+    r = riwayat_sesi()
+    r.push(history.buat_sesi(r.nomor_berikutnya(), st.session_state.pengaturan,
+                             st.session_state.jawaban, len(st.session_state.soal)))
+    st.session_state.sesi_disimpan = True
+
+
 def _mulai_sesi(soal):
     st.session_state.soal = soal
     st.session_state.antrean = antrean.AntreanSoal(soal)
@@ -33,6 +59,7 @@ def _mulai_sesi(soal):
     st.session_state.item_aktif = None     # {"soal", "dilewati"} yang sedang tampil
     st.session_state.urutan_pilihan = []
     st.session_state.umpan_balik = None    # catatan jawaban terakhir (untuk kotak benar/salah)
+    st.session_state.sesi_disimpan = False
     _ambil_soal_berikutnya()
 
 
@@ -41,6 +68,7 @@ def _ambil_soal_berikutnya():
     q = st.session_state.antrean
     if q.kosong():
         st.session_state.item_aktif = None
+        _simpan_sesi()
         return
     item = q.dequeue()
     st.session_state.item_aktif = item
@@ -239,5 +267,5 @@ def _tampilkan_selesai(skor, total):
     c.metric("Dilewati", dilewati)
     tabel = pd.DataFrame(jawaban)[["kategori", "soal", "jawaban_pengguna", "jawaban_benar", "status"]]
     st.dataframe(tabel, width="stretch", hide_index=True)
-    st.caption("Statistik per kategori ada di tab Hasil & Visualisasi. "
-               "Mulai kuis baru di tab Mulai Kuis.")
+    st.caption("Sesi ini sudah disimpan ke riwayat (stack). Statistik dan pencarian soal ada di "
+               "tab Hasil & Visualisasi. Mulai kuis baru di tab Mulai Kuis.")
