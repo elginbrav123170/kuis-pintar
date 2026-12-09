@@ -29,8 +29,9 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 > - fitur 6 (riwayat sesi dengan stack undo/redo, pencarian soal dengan linear search, urutan sesi dengan merge sort)
 > - fitur 7 (cache hash table untuk data API dengan statistik hit/miss)
 > - fitur 8 (grafik batang, donut, dan garis dengan Altair)
+> - fitur 9 (tutor AI Gemini untuk soal yang salah, jawabannya disimpan di cache)
 >
-> Baru di tahap ini (fitur 8): Di tab Hasil & Visualisasi. Belum punya data? Nyalakan "Tampilkan contoh dengan data contoh".
+> Baru di tahap ini (fitur 9): Tombol "Minta penjelasan AI" setelah menjawab salah, dan tab Tutor AI. Butuh `GEMINI_API_KEY` di `.streamlit/secrets.toml`.
 
 ## Sumber data
 
@@ -79,7 +80,7 @@ streamlit run app.py
 API key Gemini: salin `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml`,
 lalu isi key-nya. File `secrets.toml` tidak ikut di-commit.
 
-Cache disimpan sebagai file JSON di folder `cache/` (`cache/api.json` untuk data Open Trivia DB, berlaku 1 jam) dan dimuat lagi saat aplikasi dijalankan ulang. Folder ini dibuat otomatis dan sudah masuk `.gitignore`, jadi tidak ikut di-commit atau di-push.
+Cache disimpan sebagai file JSON di folder `cache/` (`cache/api.json` untuk data Open Trivia DB, berlaku 1 jam, `cache/ai.json` untuk penjelasan Gemini) dan dimuat lagi saat aplikasi dijalankan ulang. Folder ini dibuat otomatis dan sudah masuk `.gitignore`, jadi tidak ikut di-commit atau di-push.
 
 Menjalankan tes:
 

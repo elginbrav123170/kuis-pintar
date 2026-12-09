@@ -2,6 +2,7 @@
 
 Fitur 6: sesi yang selesai di-push ke stack riwayat (history.RiwayatSesi).
 Fitur 7: daftar kategori dan jumlah soal diambil lewat cache hash table (cache.CacheHash).
+Fitur 9: tombol "Minta penjelasan AI" untuk jawaban yang salah (ui_tutor).
 """
 
 import pandas as pd
@@ -11,6 +12,7 @@ import antrean
 import cache
 import data
 import history
+import ui_tutor
 
 
 def cache_api():
@@ -257,11 +259,10 @@ def tampilkan_kerjakan_soal():
         else:
             st.error("✗ Jawaban kamu salah")
             st.write(f"Jawaban benar: **{umpan_balik['jawaban_benar']}**")
-        kiri, kanan = st.columns([3, 1])
-        if umpan_balik["status"] == "salah":
-            kiri.button("Minta penjelasan AI", disabled=True, help="Tutor AI (Gemini) menyusul di Milestone 4.")
         label = "Soal berikutnya →" if not st.session_state.antrean.kosong() else "Lihat hasil →"
-        kanan.button(label, type="primary", on_click=_ambil_soal_berikutnya, width="stretch")
+        st.button(label, type="primary", on_click=_ambil_soal_berikutnya)
+        if umpan_balik["status"] == "salah":
+            ui_tutor.kotak_penjelasan(umpan_balik, f"ai_{umpan_balik['id']}")
 
 
 def _tampilkan_selesai(skor, total):
@@ -281,4 +282,4 @@ def _tampilkan_selesai(skor, total):
 
 def daftar_cache():
     """(judul, cache) untuk sidebar Statistik Cache."""
-    return [("Data API", cache_api())]
+    return [("Data API", cache_api()), ("Penjelasan AI", ui_tutor.cache_ai())]

@@ -4,6 +4,7 @@ import streamlit as st
 
 import ui_hasil
 import ui_kuis
+import ui_tutor
 
 st.set_page_config(page_title="Kuis Pintar", page_icon="🧠", layout="wide")
 
@@ -41,7 +42,7 @@ with tab_kerjakan:
 with tab_hasil:
     ui_hasil.tampilkan_hasil()
 with tab_tutor:
-    st.info("Tab Tutor AI sedang dikerjakan.")
+    ui_tutor.tampilkan_tutor()
 with tab_ekspor:
     st.info("Tab Ekspor sedang dikerjakan.")
 
