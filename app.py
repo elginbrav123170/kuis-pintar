@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-import ui_eksport
+import ui_ekspor
 import ui_hasil
 import ui_kuis
 import ui_tutor
@@ -45,7 +45,7 @@ with tab_hasil:
 with tab_tutor:
     ui_tutor.tampilkan_tutor()
 with tab_ekspor:
-    ui_eksport.tampilkan_ekspor()
+    ui_ekspor.tampilkan_ekspor()
 
 # Statistik cache ditulis setelah semua tab dijalankan agar angkanya sudah mencakup rerun ini.
 with st.sidebar:

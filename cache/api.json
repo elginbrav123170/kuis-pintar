@@ -1,0 +1,106 @@
+[
+  {
+    "kunci": [
+      "kategori"
+    ],
+    "nilai": [
+      {
+        "id": 27,
+        "nama": "Animals"
+      },
+      {
+        "id": 25,
+        "nama": "Art"
+      },
+      {
+        "id": 26,
+        "nama": "Celebrities"
+      },
+      {
+        "id": 16,
+        "nama": "Entertainment: Board Games"
+      },
+      {
+        "id": 10,
+        "nama": "Entertainment: Books"
+      },
+      {
+        "id": 32,
+        "nama": "Entertainment: Cartoon & Animations"
+      },
+      {
+        "id": 29,
+        "nama": "Entertainment: Comics"
+      },
+      {
+        "id": 11,
+        "nama": "Entertainment: Film"
+      },
+      {
+        "id": 31,
+        "nama": "Entertainment: Japanese Anime & Manga"
+      },
+      {
+        "id": 12,
+        "nama": "Entertainment: Music"
+      },
+      {
+        "id": 13,
+        "nama": "Entertainment: Musicals & Theatres"
+      },
+      {
+        "id": 14,
+        "nama": "Entertainment: Television"
+      },
+      {
+        "id": 15,
+        "nama": "Entertainment: Video Games"
+      },
+      {
+        "id": 9,
+        "nama": "General Knowledge"
+      },
+      {
+        "id": 22,
+        "nama": "Geography"
+      },
+      {
+        "id": 23,
+        "nama": "History"
+      },
+      {
+        "id": 20,
+        "nama": "Mythology"
+      },
+      {
+        "id": 24,
+        "nama": "Politics"
+      },
+      {
+        "id": 17,
+        "nama": "Science & Nature"
+      },
+      {
+        "id": 18,
+        "nama": "Science: Computers"
+      },
+      {
+        "id": 30,
+        "nama": "Science: Gadgets"
+      },
+      {
+        "id": 19,
+        "nama": "Science: Mathematics"
+      },
+      {
+        "id": 21,
+        "nama": "Sports"
+      },
+      {
+        "id": 28,
+        "nama": "Vehicles"
+      }
+    ],
+    "waktu": 1796789748.9349434
+  }
+]

@@ -20,7 +20,7 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 - mendapat penjelasan dari Gemini untuk soal yang dijawab salah;
 - mengunduh laporan (Excel/JSON) dan mengunggah riwayat JSON untuk melanjutkan progres.
 
-> Status: dalam pengerjaan. Sudah jadi:
+> Status: semua fitur wajib (1-10) sudah jadi. Sudah jadi:
 > - fitur 1 (pengaturan kuis)
 > - fitur 2 (pengambilan soal dari API)
 > - fitur 3 (mengerjakan kuis dari antrean)
@@ -30,8 +30,9 @@ tidak ketahuan. Kuis Pintar membantu pengguna:
 > - fitur 7 (cache hash table untuk data API dengan statistik hit/miss)
 > - fitur 8 (grafik batang, donut, dan garis dengan Altair)
 > - fitur 9 (tutor AI Gemini untuk soal yang salah, jawabannya disimpan di cache)
+> - fitur 10 (ekspor Excel/JSON dan unggah riwayat JSON untuk melanjutkan progres)
 >
-> Baru di tahap ini (fitur 9): Tombol "Minta penjelasan AI" setelah menjawab salah, dan tab Tutor AI. Butuh `GEMINI_API_KEY` di `.streamlit/secrets.toml`.
+> Baru di tahap ini (fitur 10): Tab Ekspor untuk unduh Excel/JSON. Unggah JSON di tab Mulai Kuis bagian "Lanjutkan progres".
 
 ## Sumber data
 

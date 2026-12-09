@@ -3,6 +3,7 @@
 Fitur 6: sesi yang selesai di-push ke stack riwayat (history.RiwayatSesi).
 Fitur 7: daftar kategori dan jumlah soal diambil lewat cache hash table (cache.CacheHash).
 Fitur 9: tombol "Minta penjelasan AI" untuk jawaban yang salah (ui_tutor).
+Fitur 10: unggah riwayat JSON; sesi lama masuk stack dan ID soalnya masuk set.
 """
 
 import pandas as pd
@@ -11,6 +12,7 @@ import streamlit as st
 import antrean
 import cache
 import data
+import export
 import history
 import ui_tutor
 
@@ -125,6 +127,41 @@ def ringkasan_skor():
     return skor, len(jawaban), len(st.session_state.get("soal", []))
 
 
+def impor_riwayat(daftar_sesi):
+    """Fitur 10: push sesi dari file ke stack riwayat (diberi nomor lanjutan) dan ID soalnya ke set."""
+    r = riwayat_sesi()
+    for sesi in daftar_sesi:
+        r.push({**sesi, "nomor": r.nomor_berikutnya()})
+    baru = export.id_soal(daftar_sesi) - _id_terlihat()
+    _id_terlihat().update(baru)
+    return len(baru)
+
+
+def _tampilkan_unggah():
+    with st.expander("📂 Lanjutkan progres: unggah riwayat JSON"):
+        berkas = st.file_uploader("File riwayat dari tab Ekspor", type=["json"], key="unggah_riwayat")
+        if berkas is None:
+            return
+        diimpor = st.session_state.get("berkas_diimpor")
+        if diimpor and diimpor[0] == berkas.file_id:
+            st.success(diimpor[1])
+            return
+        try:
+            daftar_sesi = export.dari_json(berkas.getvalue())
+        except ValueError as e:
+            st.error(str(e))
+            return
+        st.caption(f"Isi file: {len(daftar_sesi)} sesi, {sum(len(s['jawaban']) for s in daftar_sesi)} soal.")
+        if st.button("Muat riwayat"):
+            id_baru = impor_riwayat(daftar_sesi)
+            st.session_state.berkas_diimpor = (
+                berkas.file_id,
+                f"{len(daftar_sesi)} sesi dari file masuk riwayat (stack). {id_baru} ID soal ditambahkan ke set "
+                "agar tidak muncul lagi.",
+            )
+            st.rerun()   # agar sidebar dan tab lain langsung memakai riwayat baru
+
+
 # ---------- tab Mulai Kuis ----------
 
 def tampilkan_mulai_kuis():
@@ -158,6 +195,8 @@ def tampilkan_mulai_kuis():
                 st.warning("Jumlah soal melebihi yang tersedia. Kurangi jumlah soal.")
         except data.OpenTDBError as e:
             st.caption(f"Jumlah soal tersedia tidak bisa dicek: {e}")
+
+    _tampilkan_unggah()
 
     if st.button("▶ Mulai Kuis", type="primary"):
         if not nama.strip():
