@@ -2,7 +2,8 @@
 
 Sudah ada: fitur 5 (ringkasan skor, statistik dan peringkat per kategori/kesulitan) dan
 fitur 6 (sesi yang ditampilkan mengikuti undo/redo stack, tabel riwayat sesi, pencarian soal), dan
-fitur 8 (grafik batang akurasi per kategori, donut benar/salah/dilewati, garis progres antar-sesi).
+fitur 8 (grafik batang akurasi per kategori, donut benar/salah/dilewati, garis progres antar-sesi), dan
+fitur 11 (ringkasan poin mode tantangan waktu dan kolom poin di riwayat sesi).
 """
 
 import pandas as pd
@@ -71,6 +72,8 @@ def _tampilkan_statistik(judul, jawaban, total_soal, semua_sesi):
     kolom[2].metric("Salah", c["salah"])
     kolom[3].metric("Dilewati", c["dilewati"])
     kolom[4].metric("Akurasi", f"{statistik.akurasi(c)}%")
+    if any("poin" in j for j in jawaban):
+        ui_kuis.tampilkan_ringkasan_tantangan(jawaban, total_soal)
 
     kiri, kanan = st.columns([3, 2])
     with kiri:
@@ -120,7 +123,8 @@ def _tampilkan_riwayat():
     cara = st.radio("Urutkan sesi", list(sorting.URUTAN_SESI), horizontal=True, key="urut_sesi")
     baris = [{"Sesi": f"#{s['nomor']}", "Pemain": s["nama"], "Waktu": s["waktu"].replace("T", " "),
               "Kategori": s["pengaturan"].get("kategori", "-"), "Skor": f"{s['skor']}/{s['total']}",
-              "Persen": s["persen"]} for s in sorting.urutkan_sesi(semua, cara)]
+              "Persen": s["persen"],
+              "Poin": "-" if s.get("poin") is None else s["poin"]} for s in sorting.urutkan_sesi(semua, cara)]
     st.dataframe(pd.DataFrame(baris), width="stretch", hide_index=True)
 
     st.markdown("#### Cari soal di riwayat")
@@ -133,10 +137,12 @@ def _tampilkan_riwayat():
         hasil = sorting.merge_sort(hasil, kunci=URUTAN_SOAL[urutan])
     st.caption(f"{len(hasil)} soal ditemukan dari {sum(len(s['jawaban']) for s in semua)} soal di riwayat.")
     if hasil:
-        tabel = pd.DataFrame(hasil)[["sesi", "kategori", "kesulitan", "soal", "jawaban_pengguna",
-                                     "jawaban_benar", "status"]]
+        tabel = pd.DataFrame(hasil).reindex(columns=["sesi", "kategori", "kesulitan", "soal", "jawaban_pengguna",
+                                                     "jawaban_benar", "status", "poin"])
+        if tabel["poin"].isna().all():
+            tabel = tabel.drop(columns="poin")
         tabel["kesulitan"] = tabel["kesulitan"].map(lambda k: LABEL_KESULITAN.get(k, k))
         st.dataframe(tabel.rename(columns={"sesi": "Sesi", "kategori": "Kategori", "kesulitan": "Kesulitan",
                                            "soal": "Soal", "jawaban_pengguna": "Jawaban kamu",
-                                           "jawaban_benar": "Jawaban benar", "status": "Status"}),
+                                           "jawaban_benar": "Jawaban benar", "status": "Status", "poin": "Poin"}),
                      width="stretch", hide_index=True)

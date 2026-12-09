@@ -4,7 +4,11 @@ Fitur 6: sesi yang selesai di-push ke stack riwayat (history.RiwayatSesi).
 Fitur 7: daftar kategori dan jumlah soal diambil lewat cache hash table (cache.CacheHash).
 Fitur 9: tombol "Minta penjelasan AI" untuk jawaban yang salah (ui_tutor).
 Fitur 10: unggah riwayat JSON; sesi lama masuk stack dan ID soalnya masuk set.
+Fitur 11 (tambahan): mode tantangan waktu. Batas waktu per soal dengan hitung mundur, bonus poin
+untuk jawaban cepat, dan soal yang kehabisan waktu dicatat sebagai dilewati.
 """
+
+import math
 
 import pandas as pd
 import streamlit as st
@@ -14,6 +18,7 @@ import cache
 import data
 import export
 import history
+import tantangan
 import ui_tutor
 
 
@@ -72,6 +77,9 @@ def _mulai_sesi(soal):
     st.session_state.urutan_pilihan = []
     st.session_state.umpan_balik = None    # catatan jawaban terakhir (untuk kotak benar/salah)
     st.session_state.sesi_disimpan = False
+    # Fitur 11: hitung mundur baru berjalan setelah tombol "Mulai tantangan" di tab Kerjakan Soal ditekan,
+    # agar waktu soal pertama tidak terpakai selama pengguna masih di tab Mulai Kuis.
+    st.session_state.tantangan_siap = not st.session_state.pengaturan.get("tantangan")
     _ambil_soal_berikutnya()
 
 
@@ -85,9 +93,70 @@ def _ambil_soal_berikutnya():
     item = q.dequeue()
     st.session_state.item_aktif = item
     st.session_state.urutan_pilihan = antrean.susun_pilihan(item["soal"])
+    st.session_state.waktu_mulai = tantangan.sekarang()   # fitur 11: hitung mundur mulai dari sini
 
 
-def _catat(soal, jawaban_pengguna, status):
+# ---------- fitur 11: mode tantangan waktu ----------
+
+def mode_tantangan():
+    """True jika sesi yang sedang berjalan memakai mode tantangan waktu."""
+    return bool((st.session_state.get("pengaturan") or {}).get("tantangan")) and "antrean" in st.session_state
+
+
+def _mulai_tantangan():
+    st.session_state.tantangan_siap = True
+    st.session_state.waktu_mulai = tantangan.sekarang()
+
+
+def _batas_waktu():
+    return st.session_state.pengaturan["batas_waktu"]
+
+
+def _lama_jawab():
+    return round(tantangan.sekarang() - st.session_state.waktu_mulai, 1)
+
+
+def _catat_habis_waktu():
+    soal = st.session_state.item_aktif["soal"]
+    st.session_state.umpan_balik = _catat(soal, None, "dilewati", lama_jawab=float(_batas_waktu()),
+                                          habis_waktu=True, poin_dasar=0, bonus=0, poin=0)
+
+
+def cek_waktu_habis():
+    """Dipanggil di awal setiap rerun: catat soal yang waktunya habis sebelum dijawab.
+
+    Diletakkan sebelum sidebar dibuat agar skor dan jumlah soal di sidebar langsung benar.
+    """
+    if not mode_tantangan() or not st.session_state.get("tantangan_siap") or st.session_state.get("item_aktif") is None:
+        return
+    if st.session_state.umpan_balik is None and tantangan.waktu_habis(st.session_state.waktu_mulai, _batas_waktu()):
+        _catat_habis_waktu()
+
+
+def ringkasan_poin():
+    """Poin tantangan sesi berjalan, atau None jika mode tantangan tidak aktif."""
+    if not mode_tantangan():
+        return None
+    return tantangan.total_poin(st.session_state.get("jawaban", []))
+
+
+@st.fragment(run_every=1)
+def _hitung_mundur():
+    """Bar hitung mundur yang diperbarui setiap detik tanpa memuat ulang seluruh halaman.
+
+    Saat waktu habis, seluruh aplikasi di-rerun agar cek_waktu_habis mencatat soalnya.
+    """
+    if st.session_state.get("umpan_balik") is not None or st.session_state.get("item_aktif") is None:
+        return
+    batas = _batas_waktu()
+    sisa = tantangan.sisa_waktu(st.session_state.waktu_mulai, batas)
+    if sisa <= 0:
+        st.rerun(scope="app")
+    bonus = tantangan.hitung_bonus(batas - sisa, batas)
+    st.progress(sisa / batas, text=f"⏱ Sisa waktu: **{math.ceil(sisa)} detik** · bonus jika benar sekarang: +{bonus}")
+
+
+def _catat(soal, jawaban_pengguna, status, **tambahan):
     catatan = {
         "id": soal["id"],
         "kategori": soal["kategori"],
@@ -98,6 +167,7 @@ def _catat(soal, jawaban_pengguna, status):
         "jawaban_benar": soal["jawaban_benar"],
         "jawaban_pengguna": jawaban_pengguna,
         "status": status,
+        **tambahan,   # fitur 11: lama_jawab, poin_dasar, bonus, poin, habis_waktu
     }
     st.session_state.jawaban.append(catatan)
     return catatan
@@ -110,7 +180,15 @@ def _jawab(kunci_radio):
         return
     soal = st.session_state.item_aktif["soal"]
     status = "benar" if pilihan == soal["jawaban_benar"] else "salah"
-    st.session_state.umpan_balik = _catat(soal, pilihan, status)
+    if not mode_tantangan():
+        st.session_state.umpan_balik = _catat(soal, pilihan, status)
+        return
+    lama = _lama_jawab()
+    if lama >= _batas_waktu():   # tombol ditekan setelah waktu habis: jawaban tidak dihitung
+        _catat_habis_waktu()
+        return
+    st.session_state.umpan_balik = _catat(soal, pilihan, status, lama_jawab=lama, habis_waktu=False,
+                                          **tantangan.hitung_poin(status, lama, _batas_waktu()))
 
 
 def _lewati():
@@ -185,6 +263,17 @@ def tampilkan_mulai_kuis():
         jenis = st.selectbox("Jenis soal", list(data.JENIS))
         jumlah = st.slider("Jumlah soal", 5, data.MAKS_SOAL, 10)
         st.caption("Soal berbahasa Inggris sesuai sumber (Open Trivia DB).")
+        # Fitur 11: mode tantangan waktu
+        mode_waktu = st.toggle("⏱ Mode tantangan waktu", key="pakai_tantangan",
+                               help="Setiap soal punya batas waktu. Jawaban benar dapat "
+                                    f"{tantangan.POIN_DASAR} poin + bonus hingga {tantangan.BONUS_MAKS} "
+                                    "poin untuk jawaban cepat.")
+        batas_waktu = None
+        if mode_waktu:
+            batas_waktu = st.select_slider("Batas waktu per soal (detik)", tantangan.PILIHAN_BATAS,
+                                           value=tantangan.BATAS_BAWAAN, key="batas_waktu")
+            st.caption(f"Benar = {tantangan.POIN_DASAR} poin + bonus kecepatan (maks. {tantangan.BONUS_MAKS}). "
+                       "Waktu habis = dicatat dilewati, 0 poin.")
 
     kategori_id = nama_ke_id[kategori]
     if kategori_id:
@@ -229,6 +318,8 @@ def tampilkan_mulai_kuis():
             "kesulitan": kesulitan,
             "jenis": jenis,
             "jumlah": jumlah,
+            "tantangan": mode_waktu,
+            "batas_waktu": batas_waktu,
         }
         _mulai_sesi(soal_baru)
         if dibuang:
@@ -257,10 +348,21 @@ def tampilkan_kerjakan_soal():
         _tampilkan_selesai(skor, total)
         return
 
+    if not st.session_state.get("tantangan_siap", True):
+        batas = _batas_waktu()
+        st.info(f"⏱ Mode tantangan waktu: {total} soal, {batas} detik per soal. Jawaban benar dapat "
+                f"{tantangan.POIN_DASAR} poin + bonus hingga {tantangan.BONUS_MAKS} poin jika dijawab cepat. "
+                "Hitung mundur dimulai saat tombol di bawah ditekan.")
+        st.button("⏱ Mulai tantangan", type="primary", on_click=_mulai_tantangan)
+        return
+
     sisa = len(st.session_state.antrean)
     nomor = selesai + (0 if umpan_balik else 1)
-    st.markdown(f"**Soal {nomor} dari {total}** · sisa antrean: {sisa}")
+    st.markdown(f"**Soal {nomor} dari {total}** · sisa antrean: {sisa}"
+                + (f" · ⏱ poin: {ringkasan_poin()}" if mode_tantangan() else ""))
     st.progress(selesai / total)
+    if mode_tantangan() and umpan_balik is None:
+        _hitung_mundur()
 
     soal = item["soal"]
     label_kesulitan = {"easy": "Mudah", "medium": "Sedang", "hard": "Sulit"}
@@ -287,17 +389,25 @@ def tampilkan_kerjakan_soal():
         a.button("Jawab", type="primary", on_click=_jawab, args=(kunci_radio,), width="stretch")
         b.button("Lewati ⟳", on_click=_lewati, width="stretch")
         c.caption("Soal yang dilewati masuk lagi ke belakang antrean. "
-                  "Jika dilewati lagi, dicatat sebagai dilewati.")
+                  "Jika dilewati lagi, dicatat sebagai dilewati."
+                  + (" Waktu dihitung ulang saat soal muncul lagi." if mode_tantangan() else ""))
         if st.session_state.pop("peringatan", None):
             st.warning("Pilih salah satu jawaban dulu.")
         return
 
     with st.container(border=True):
-        if umpan_balik["status"] == "benar":
+        if umpan_balik.get("habis_waktu"):
+            st.warning("⏱ Waktu habis! Soal dicatat sebagai dilewati (0 poin).")
+            st.write(f"Jawaban benar: **{umpan_balik['jawaban_benar']}**")
+        elif umpan_balik["status"] == "benar":
             st.success("✓ Jawaban kamu benar")
         else:
             st.error("✗ Jawaban kamu salah")
             st.write(f"Jawaban benar: **{umpan_balik['jawaban_benar']}**")
+        if "poin" in umpan_balik and not umpan_balik.get("habis_waktu"):
+            st.caption(f"⏱ Dijawab dalam {umpan_balik['lama_jawab']} detik · "
+                       + (f"+{umpan_balik['poin']} poin ({umpan_balik['poin_dasar']} + bonus {umpan_balik['bonus']})"
+                          if umpan_balik["status"] == "benar" else "0 poin"))
         label = "Soal berikutnya →" if not st.session_state.antrean.kosong() else "Lihat hasil →"
         st.button(label, type="primary", on_click=_ambil_soal_berikutnya)
         if umpan_balik["status"] == "salah":
@@ -313,10 +423,24 @@ def _tampilkan_selesai(skor, total):
     a.metric("Benar", skor)
     b.metric("Salah", salah)
     c.metric("Dilewati", dilewati)
-    tabel = pd.DataFrame(jawaban)[["kategori", "soal", "jawaban_pengguna", "jawaban_benar", "status"]]
+    kolom = ["kategori", "soal", "jawaban_pengguna", "jawaban_benar", "status"]
+    if st.session_state.pengaturan.get("tantangan"):
+        tampilkan_ringkasan_tantangan(jawaban, total)
+        kolom += ["lama_jawab", "poin"]
+    tabel = pd.DataFrame(jawaban)[kolom]
     st.dataframe(tabel, width="stretch", hide_index=True)
     st.caption("Sesi ini sudah disimpan ke riwayat (stack). Statistik dan pencarian soal ada di "
                "tab Hasil & Visualisasi. Mulai kuis baru di tab Mulai Kuis.")
+
+
+def tampilkan_ringkasan_tantangan(jawaban, total_soal):
+    """Fitur 11: empat angka ringkasan mode tantangan waktu (dipakai juga di tab Hasil)."""
+    r = tantangan.ringkasan(jawaban, total_soal)
+    a, b, c, d = st.columns(4)
+    a.metric("Poin tantangan", f"{r['poin']}/{r['poin_maks']}")
+    b.metric("Bonus kecepatan", f"+{r['bonus']}")
+    c.metric("Rata-rata waktu jawab", "-" if r["rata_waktu"] is None else f"{r['rata_waktu']} dtk")
+    d.metric("Habis waktu", r["habis_waktu"])
 
 
 def daftar_cache():

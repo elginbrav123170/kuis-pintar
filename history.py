@@ -8,6 +8,8 @@
 
 from datetime import datetime
 
+import tantangan
+
 
 def buat_sesi(nomor, pengaturan, jawaban, total_soal, waktu=None):
     """Satu catatan sesi (dictionary) yang disimpan di stack dan ikut diekspor ke JSON."""
@@ -20,6 +22,8 @@ def buat_sesi(nomor, pengaturan, jawaban, total_soal, waktu=None):
         "skor": skor,
         "total": total_soal,
         "persen": round(100 * skor / total_soal, 1) if total_soal else 0.0,
+        # fitur 11: total poin hanya untuk sesi mode tantangan waktu, None untuk sesi biasa
+        "poin": tantangan.total_poin(jawaban) if pengaturan.get("tantangan") else None,
         "jawaban": list(jawaban),
     }
 

@@ -43,6 +43,8 @@ URUTAN_SESI = {
     "Terlama": (lambda s: s["waktu"], False),
     "Skor tertinggi": (lambda s: s["persen"], True),
     "Skor terendah": (lambda s: s["persen"], False),
+    # fitur 11: sesi tanpa mode tantangan (poin None) ditaruh paling bawah
+    "Poin tantangan tertinggi": (lambda s: -1 if s.get("poin") is None else s["poin"], True),
 }
 
 

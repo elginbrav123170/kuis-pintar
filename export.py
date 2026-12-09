@@ -3,6 +3,7 @@
 - Excel (.xlsx) berisi dua sheet: "Soal" (semua soal yang dikerjakan) dan
   "Ringkasan Kategori" (statistik per kategori, terlemah dulu). Dibuat dengan Pandas + OpenPyXL.
 - JSON berisi seluruh riwayat sesi dan bisa diunggah lagi di tab Mulai Kuis untuk melanjutkan progres.
+- Fitur 11: jika ada sesi mode tantangan waktu, sheet "Soal" mendapat kolom waktu jawab dan poin.
 """
 
 import io
@@ -22,15 +23,19 @@ KOLOM_SOAL = {
     "sesi": "Sesi", "nama": "Pemain", "waktu": "Waktu", "kategori": "Kategori", "kesulitan": "Kesulitan",
     "soal": "Soal", "jawaban_pengguna": "Jawaban pengguna", "jawaban_benar": "Jawaban benar", "status": "Status",
 }
+KOLOM_TANTANGAN = {"lama_jawab": "Waktu jawab (dtk)", "bonus": "Bonus", "poin": "Poin"}
 KOLOM_RINGKASAN = {"kategori": "Kategori", "benar": "Benar", "salah": "Salah", "dilewati": "Dilewati",
                    "total": "Total", "akurasi": "Akurasi %"}
 
 
 def tabel_soal(daftar_sesi):
-    """Sheet 1: satu baris per soal dari semua sesi."""
+    """Sheet 1: satu baris per soal dari semua sesi (plus kolom poin jika ada sesi tantangan waktu)."""
     baris = [{"sesi": s["nomor"], "nama": s["nama"], "waktu": s["waktu"].replace("T", " "), **j}
              for s in daftar_sesi for j in s["jawaban"]]
-    return pd.DataFrame(baris, columns=list(KOLOM_SOAL)).rename(columns=KOLOM_SOAL)
+    kolom = dict(KOLOM_SOAL)
+    if any(s.get("poin") is not None for s in daftar_sesi):
+        kolom.update(KOLOM_TANTANGAN)
+    return pd.DataFrame(baris, columns=list(kolom)).rename(columns=kolom)
 
 
 def tabel_ringkasan(daftar_sesi):
@@ -95,6 +100,7 @@ def dari_json(isi_file):
             "skor": skor,
             "total": total,
             "persen": round(100 * skor / total, 1) if total else 0.0,
+            "poin": sesi.get("poin") if isinstance(sesi.get("poin"), (int, float)) else None,
             "jawaban": [{"jenis": "multiple", "pilihan": [], "jawaban_pengguna": None, **j} for j in sesi["jawaban"]],
         })
     return daftar

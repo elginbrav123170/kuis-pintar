@@ -12,6 +12,9 @@ st.set_page_config(page_title="Kuis Pintar", page_icon="🧠", layout="wide")
 st.title("Kuis Pintar")
 st.caption("Latihan pengetahuan umum dengan tutor AI")
 
+# Fitur 11: catat soal yang waktunya habis sebelum sidebar dibuat, agar skornya langsung benar.
+ui_kuis.cek_waktu_habis()
+
 with st.sidebar:
     st.header("Sesi Berjalan")
     pengaturan = st.session_state.get("pengaturan")
@@ -20,6 +23,9 @@ with st.sidebar:
     kiri, kanan = st.columns(2)
     kiri.metric("Skor", skor)
     kanan.metric("Soal", f"{selesai}/{total}")
+    poin = ui_kuis.ringkasan_poin()
+    if poin is not None:
+        st.metric("⏱ Poin tantangan", poin, help=f"Batas waktu {pengaturan['batas_waktu']} detik per soal")
     st.header("Riwayat Sesi")
     riwayat = ui_kuis.riwayat_sesi()
     puncak = riwayat.puncak()
