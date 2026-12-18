@@ -42,6 +42,9 @@ def peringkat_kategori(statistik_kategori):
     return merge_sort(urut_total, kunci=lambda b: b["akurasi"])
 
 
+
+
+
 URUTAN_SESI = {
     "Terbaru": (lambda s: s["waktu"], True),
     "Terlama": (lambda s: s["waktu"], False),
@@ -50,6 +53,9 @@ URUTAN_SESI = {
     # fitur 11: sesi tanpa mode tantangan (poin None) ditaruh paling bawah
     "Poin tantangan tertinggi": (lambda s: -1 if s.get("poin") is None else s["poin"], True),
 }
+
+
+
 
 
 def urutkan_sesi(daftar_sesi, cara="Terbaru"):
