@@ -40,6 +40,9 @@ def tabel_soal(daftar_sesi):
     return pd.DataFrame(baris, columns=list(kolom)).rename(columns=kolom)
 
 
+
+
+
 def tabel_ringkasan(daftar_sesi):
     """Sheet 2: statistik per kategori dari semua sesi, terlemah dulu (merge sort)."""
     semua = [j for s in daftar_sesi for j in s["jawaban"]]
@@ -84,6 +87,7 @@ def dari_json(isi_file):
         raise ValueError("File ini bukan riwayat Kuis Pintar. Unggah file JSON dari tab Ekspor.")
     if isi.get("versi") != VERSI_FORMAT:
         raise ValueError(f"Versi file riwayat tidak dikenal: {isi.get('versi')}.")
+
 
     daftar = []
     for n, sesi in enumerate(isi["sesi"], start=1):
