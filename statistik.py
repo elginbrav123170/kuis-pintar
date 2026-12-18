@@ -16,6 +16,8 @@ def hitung_status(jawaban):
     return c
 
 
+
+
 def akurasi(counter):
     """Persen benar (0-100, dibulatkan 1 desimal). 0 jika belum ada soal."""
     total = sum(counter[s] for s in STATUS)

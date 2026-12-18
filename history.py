@@ -11,6 +11,7 @@ from datetime import datetime
 import tantangan
 
 
+
 def buat_sesi(nomor, pengaturan, jawaban, total_soal, waktu=None):
     """Satu catatan sesi (dictionary) yang disimpan di stack dan ikut diekspor ke JSON."""
     skor = sum(1 for j in jawaban if j["status"] == "benar")

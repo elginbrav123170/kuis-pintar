@@ -11,6 +11,7 @@ lagi saat aplikasi dijalankan ulang. Entri yang sudah kedaluwarsa (TTL) dibuang 
 Statistik hit/miss hanya dihitung selama aplikasi berjalan dan tidak ikut disimpan.
 """
 
+
 import json
 import os
 import time

@@ -6,6 +6,7 @@ Dokumentasi: https://ai.google.dev/gemini-api/docs
   (id soal, jawaban pengguna), sehingga soal yang sama tidak dikirim ulang ke Gemini.
 """
 
+
 MODEL_BAWAAN = "gemini-3.8-flash"
 
 INSTRUKSI_SISTEM = (

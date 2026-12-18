@@ -6,6 +6,8 @@ KOLOM_CARI = ("soal", "kategori")
 def cari_soal(daftar_jawaban, kata_kunci, kolom=KOLOM_CARI):
     """Linear search: periksa setiap catatan satu per satu, O(n).
 
+
+
     Cocok jika kata_kunci (tanpa membedakan huruf besar/kecil) ada di salah satu kolom.
     Kata kunci kosong mengembalikan semua catatan.
     """

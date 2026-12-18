@@ -11,6 +11,7 @@ from collections import deque
 BATAS_LEWATI = 1  # soal boleh dilewati sekali; dilewati lagi = dicatat "dilewati"
 
 
+
 def acak_fisher_yates(daftar, rng=random):
     """Mengembalikan salinan daftar yang diacak dengan algoritma Fisher-Yates.
 

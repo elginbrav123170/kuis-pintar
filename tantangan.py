@@ -16,6 +16,8 @@ PILIHAN_BATAS = (10, 15, 20, 30, 45, 60)   # pilihan batas waktu per soal (detik
 BATAS_BAWAAN = 20
 
 
+
+
 def sekarang():
     """Waktu saat ini dalam detik (dipisah agar mudah diganti di tes)."""
     return time.time()

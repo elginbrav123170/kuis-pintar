@@ -15,6 +15,7 @@ JEDA_DETIK = 5          # batas API: satu permintaan per 5 detik
 MAKS_SOAL = 50          # batas API: maksimal 50 soal per permintaan
 TIMEOUT = 15
 
+
 KESULITAN = {"Semua": None, "Mudah": "easy", "Sedang": "medium", "Sulit": "hard"}
 JENIS = {"Semua": None, "Pilihan ganda": "multiple", "Benar/Salah": "boolean"}
 

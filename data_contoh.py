@@ -16,6 +16,7 @@ def _j(kategori, kesulitan, soal, benar, pengguna):
             "jawaban_pengguna": pengguna, "status": status}
 
 
+
 JAWABAN_1 = [
     _j("Geography", "easy", "What is the capital of Australia?", "Canberra", "Sydney"),
     _j("Geography", "medium", "Which river is the longest in Africa?", "Nile", "Nile"),

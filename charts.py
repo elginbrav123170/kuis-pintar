@@ -7,6 +7,7 @@ Altair sudah ikut terpasang bersama Streamlit.
 import altair as alt
 import pandas as pd
 
+
 WARNA_STATUS = {"benar": "#2e9d5b", "salah": "#d64545", "dilewati": "#9aa3ad"}
 LABEL_STATUS = {"benar": "Benar", "salah": "Salah", "dilewati": "Dilewati"}
 

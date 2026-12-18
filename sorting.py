@@ -15,6 +15,8 @@ def merge_sort(daftar, kunci=lambda x: x, menurun=False):
     return _gabung(kiri, kanan, kunci, menurun)
 
 
+
+
 def _gabung(kiri, kanan, kunci, menurun):
     hasil = []
     i = j = 0
