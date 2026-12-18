@@ -38,6 +38,8 @@ with st.sidebar:
     kanan.button("Redo ↷", on_click=riwayat.redo, disabled=not riwayat.bisa_redo(),
                  help="Kembalikan sesi yang di-undo", width="stretch")
 
+
+
 tab_mulai, tab_kerjakan, tab_hasil, tab_tutor, tab_ekspor = st.tabs(
     ["Mulai Kuis", "Kerjakan Soal", "Hasil & Visualisasi", "Tutor AI", "Ekspor"]
 )
